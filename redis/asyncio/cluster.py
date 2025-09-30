@@ -13,6 +13,7 @@ from typing import (
     List,
     Mapping,
     Optional,
+    Set,
     Tuple,
     Type,
     TypeVar,
@@ -1114,7 +1115,7 @@ class NodesManager:
         self.slots_cache: Dict[int, List["ClusterNode"]] = {}
         self.read_load_balancer = LoadBalancer()
         self._moved_exception: MovedError = None
-        self._background_tasks: set[asyncio.Task] = set()
+        self._background_tasks: Set[asyncio.Task] = set()
 
     def get_node(
         self,
@@ -1145,7 +1146,7 @@ class NodesManager:
         if remove_old:
             for name in list(old.keys()):
                 if name not in new:
-                    task = asyncio.create_task(old.pop(name).disconnect())  # noqa
+                    task = asyncio.create_task(old.pop(name).disconnect())
                     self._background_tasks.add(task)
                     task.add_done_callback(self._background_tasks.discard)
 
@@ -1153,7 +1154,7 @@ class NodesManager:
             if name in old:
                 if old[name] is node:
                     continue
-                task = asyncio.create_task(old[name].disconnect())  # noqa
+                task = asyncio.create_task(old[name].disconnect())
                 self._background_tasks.add(task)
                 task.add_done_callback(self._background_tasks.discard)
             old[name] = node
