@@ -1085,6 +1085,7 @@ class ClusterNode:
 
 class NodesManager:
     __slots__ = (
+        "_background_tasks",
         "_moved_exception",
         "connection_kwargs",
         "default_node",
@@ -1113,6 +1114,7 @@ class NodesManager:
         self.slots_cache: Dict[int, List["ClusterNode"]] = {}
         self.read_load_balancer = LoadBalancer()
         self._moved_exception: MovedError = None
+        self._background_tasks: set[asyncio.Task] = set()
 
     def get_node(
         self,
@@ -1144,12 +1146,16 @@ class NodesManager:
             for name in list(old.keys()):
                 if name not in new:
                     task = asyncio.create_task(old.pop(name).disconnect())  # noqa
+                    self._background_tasks.add(task)
+                    task.add_done_callback(self._background_tasks.discard)
 
         for name, node in new.items():
             if name in old:
                 if old[name] is node:
                     continue
                 task = asyncio.create_task(old[name].disconnect())  # noqa
+                self._background_tasks.add(task)
+                task.add_done_callback(self._background_tasks.discard)
             old[name] = node
 
     def _update_moved_slots(self) -> None:
